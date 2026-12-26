@@ -112,11 +112,20 @@ The panel's own backups are left alone and go on working. Both can be used side 
 
 ## Install
 
+You need Pterodactyl v2 and the extension [Node](https://github.com/byteprinthq/node) with its
+program on each node that is to make backups.
+
+**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/byteprinthq/backups-plus/releases/latest). In the admin area open **Extensions**, press **Install**,
+choose the file and tick **Enable after install**. For an update do the same with the newer file; the panel asks before it replaces the old one.
+
+**With one press.** Our free page [Byteprint](https://github.com/byteprinthq/byteprint#install) in the admin area lists all our extensions, installs and updates them, and goes back when
+you do not like a version. You bring it into the panel once.
+
+**With one line.** [byp](https://github.com/byteprinthq/byteprint) is our free tool for the machine the panel runs on. It installs, updates and takes back:
+
     byp install https://github.com/byteprinthq/backups-plus
 
-You need Pterodactyl v2, [byp](https://github.com/byteprinthq/byteprint) and the extension [Node](https://github.com/byteprinthq/node) with its
-program on each node that is to make backups. Without byp: take the `.byp` file from the newest release, rename it to `.pteroext` and upload it under
-Admin, Extensions. The panel's queue worker and its scheduler (cron) have to run, as Pterodactyl asks for anyway.
+The panel's queue worker and its scheduler (cron) have to run, as Pterodactyl asks for anyway.
 
 Then open Backups Plus in the administration and add a storage. For databases the machine of the panel needs `mariadb-dump` and `mariadb` (or
 `mysqldump` and `mysql`); the panel's Docker image has them.
