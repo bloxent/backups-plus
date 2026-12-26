@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { address, type Backup, type How, type Overview, refresh, useReady, type Wish } from './api';
 import { Stopped, Ways } from './parts';
 import { useWords, why } from './words';
+import { mark } from './mark';
 
 interface Props {
     backup: Backup;
@@ -64,7 +65,7 @@ export default function Restore({ backup, data, paths, second, onClose, onDone }
 
     return (
         <Dialog open onClose={onClose} title={all ? t('back.title_all') : t('back.title', { count: paths.length })} preventExternalClose={busy}>
-            <div dir={dir} className='bakplus-restore bakplus:grid bakplus:gap-5'>
+            <div dir={dir} ref={mark} className='bakplus-restore bakplus:grid bakplus:gap-5'>
                 {!all && (
                     <ul className='bakplus-paths' aria-label={t('back.what')}>
                         {paths.slice(0, 6).map((path) => (

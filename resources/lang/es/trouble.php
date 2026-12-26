@@ -45,6 +45,7 @@ return [
     'no_right_databases' => 'No puedes cambiar las bases de datos de este servidor.',
     'no_right_exact' => 'Para un estado exacto necesitas el permiso de eliminar archivos.',
     'no_node' => 'Ningún nodo que deba usar este almacenamiento puede hacer copias todavía. Instala primero el programa de la extensión Node.',
+    'missing_node' => 'El programa de la extensión Node no está instalado en el nodo :node. Un administrador lo instala en la página Node.',
     'secret_again' => 'La dirección cambió. Escribe de nuevo las partes secretas para que no lleguen a otra máquina.',
     'place_used' => 'Hay copias en este almacenamiento, así que su lugar no puede cambiar. Añade uno nuevo.',
     'sftp_sign_in' => 'Escribe una contraseña o una clave privada.',

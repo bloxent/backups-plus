@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Count, Dot, isCount, Problem, Stopped, type Tone } from '../parts';
 import { useWords, why } from '../words';
 import { base, type Limits, refresh, type Server, type Servers as All, type Setup, type Show, useServers } from './api';
+import { ask, mark } from '../mark';
 
 const shows: Show[] = ['all', 'trouble', 'none', 'gone'];
 
@@ -91,7 +92,7 @@ export default function Servers({ setup }: { setup: Setup }) {
             {limits && data && <LimitsDialog server={limits} first={data.first} onClose={() => setLimits(null)} />}
             {deleting && (
                 <Dialog.Confirm open title={t('admin.gone_ask', { name: deleting.name })} confirm={t('delete')} pending={busy} onClose={() => (setDeleting(null), setStopped(''))} onConfirmed={() => void forget(deleting)}>
-                    <span className='bakplus-ask'>{t('admin.gone_text', { count: deleting.count })}</span> {deleting.locked > 0 && t('admin.gone_locked', { count: deleting.locked })} <Stopped text={stopped} />
+                    <span ref={ask} className='bakplus-ask'>{t('admin.gone_text', { count: deleting.count })}</span> {deleting.locked > 0 && t('admin.gone_locked', { count: deleting.locked })} <Stopped text={stopped} />
                 </Dialog.Confirm>
             )}
         </div>
@@ -191,7 +192,7 @@ function LimitsDialog({ server, first, onClose }: { server: Server; first: All['
             <form
                 id='bakplus-form-servers1'
                 dir={dir}
-                className='bakplus-limits bakplus:grid bakplus:gap-5'
+                ref={mark} className='bakplus-limits bakplus:grid bakplus:gap-5'
                 onSubmit={(event) => {
                     event.preventDefault();
                     void save();

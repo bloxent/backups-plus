@@ -42,7 +42,10 @@ final readonly class AdminController
             'nodes' => Node::query()->orderBy('name')->get()->map(function (Node $node): array {
                 $reason = Program::on($node)->whyNot('backup_exact');
 
-                return ['id' => $node->id, 'name' => $node->name, 'trouble' => $reason === null ? null : Refusal::words($reason)];
+                // The administrator's page has no server: a node without the program is named.
+                $code = $reason === 'missing' ? 'missing_node' : $reason;
+
+                return ['id' => $node->id, 'name' => $node->name, 'trouble' => $code === null ? null : Refusal::words($code, ['node' => $node->name])];
             })->all(),
             'eggs' => Egg::query()->orderBy('name')->get(['id', 'name'])->map(fn (Egg $egg): array => ['id' => $egg->id, 'name' => $egg->name])->all(),
             'games' => array_values((array) Options::get('games')),

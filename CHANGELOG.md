@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+- The planner of the panel no longer waits for a node: looking through the storages, tidying files and telling a game to go on are one job of the queue
+- The administrator's page names the node that lacks the program of Node, instead of speaking of "this server's node" where there is no server
+- The dialogs no longer make the whole panel slow to update
+
 ## 1.0.2
 
 - Clicks in other extensions no longer use up the number of requests allowed here

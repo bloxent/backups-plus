@@ -45,6 +45,7 @@ return [
     'no_right_databases' => '您无权更改此服务器的数据库。',
     'no_right_exact' => '精确恢复需要删除文件的权限。',
     'no_node' => '应使用此存储的节点还不能备份。请先安装 Node 扩展的程序。',
+    'missing_node' => '节点 :node 上没有安装 Node 扩展的程序。管理员可在 Node 页面安装。',
     'secret_again' => '地址已更改，请重新输入密钥信息，以免发送到其他主机。',
     'place_used' => '此存储中已有备份，不能更改位置。请另外添加存储。',
     'sftp_sign_in' => '请输入密码或私钥。',

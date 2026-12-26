@@ -10,6 +10,7 @@ import Restore from './Restore';
 import Runs from './Runs';
 import { useWords, why } from './words';
 import { useAddress } from './step';
+import { ask, mark } from './mark';
 
 type Open = { what: 'make' | 'plan' } | { what: 'look' | 'restore' | 'compare' | 'delete' | 'note'; id: number };
 
@@ -299,7 +300,7 @@ function Make({ uuid, data, onClose }: { uuid: string; data: Overview; onClose: 
             <form
                 id='bakplus-form-page1'
                 dir={dir}
-                className='bakplus-make bakplus:grid bakplus:gap-5'
+                ref={mark} className='bakplus-make bakplus:grid bakplus:gap-5'
                 onSubmit={(event) => {
                     event.preventDefault();
                     void go();
@@ -392,7 +393,7 @@ function Delete({ uuid, backup, last, onClose }: { uuid: string; backup: Backup;
     };
     return (
         <Dialog.Confirm open title={t('delete_ask', { date: day(backup.at) })} confirm={t('delete')} pending={busy} onClose={onClose} onConfirmed={() => void go()}>
-            <span className='bakplus-ask'>{t(last ? 'delete_last' : 'delete_text')}</span> <Stopped text={stopped} />
+            <span ref={ask} className='bakplus-ask'>{t(last ? 'delete_last' : 'delete_text')}</span> <Stopped text={stopped} />
         </Dialog.Confirm>
     );
 }
@@ -444,7 +445,7 @@ function Found({ uuid, data }: { uuid: string; data: Overview }) {
             </div>
             {asking && (
                 <Dialog.Confirm open title={t('found_ask', { count: data.found })} confirm={t('found_release')} pending={busy} onClose={() => setAsking(false)} onConfirmed={() => void go()}>
-                    <span className='bakplus-ask'>{t('found_ask_text')}</span> <Stopped text={stopped} />
+                    <span ref={ask} className='bakplus-ask'>{t('found_ask_text')}</span> <Stopped text={stopped} />
                 </Dialog.Confirm>
             )}
         </Card>

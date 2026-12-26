@@ -150,7 +150,9 @@ def far_image():
     return "byteprint-bakplus-far:1"
 
 
-FAR, SLOW = f"{BENCH}-bakplus-far", f"{BENCH}-bakplus-slow"
+# The containers a run makes carry its mark in their names, so that it only ever removes its own.
+RUN = os.environ.get("BYTEPRINT_RUN") or str(os.getpid())
+FAR, SLOW = f"{BENCH}-bakplus-far-{RUN}", f"{BENCH}-bakplus-slow-{RUN}"
 
 
 far_mine = False
@@ -159,9 +161,10 @@ far_mine = False
 def far_start(word, sftp=True):
     """The machine outside of this panel, as `bakfar` in its network. It ends by itself after two hours, should nobody take it away."""
     global far_mine
-    look = subprocess.run(["docker", "ps", "-a", "--filter", f"name=^{FAR}$", "--format", "{{.State}}"], env=env, capture_output=True, encoding="utf8", check=True).stdout.strip()
-    if look == "running":
-        sys.exit(f"{FAR} runs already: another run of these tests is using it. If not: docker rm -f {FAR}")
+    # Two machines of this name in one network answer for each other.
+    others = subprocess.run(["docker", "ps", "--filter", f"name=^{BENCH}-bakplus-far", "--format", "{{.Names}}"], env=env, capture_output=True, encoding="utf8", check=True).stdout.split()
+    if [name for name in others if name != FAR]:
+        sys.exit(f"{others} runs already: another run of these tests is using it, or left it behind")
     far_mine = True
     far_stop()
     more = 'echo "somebody:$WORD" | chpasswd 2>/dev/null; mkdir -p /home/somebody/saved; chown -R somebody:somebody /home/somebody; /usr/sbin/sshd; ' if sftp else ""

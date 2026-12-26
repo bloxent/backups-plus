@@ -106,7 +106,7 @@ export default function Look({ backup, overview, onClose }: { backup: Backup; ov
                     </div>
                 </Card>
                 {(may.restore || may.download) && (
-                    <div className='bakplus-chosen' data-some={picked.size > 0 || undefined}>
+                    <div className='bakplus-chosen' data-some={picked.size > 0 || undefined} data-above={document.querySelector('.cmdt-launch') ? '' : undefined}>
                         <p className='bakplus:min-w-0 bakplus:grow bakplus:text-sm' aria-live='polite'>
                             {picked.size > 0 ? t('chosen', { count: picked.size }) : t('chosen_none')}
                             {may.download && picked.size > 1 && <span className='bakplus-quiet bakplus:block'>{t('download_one')}</span>}

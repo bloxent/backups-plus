@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { address, type Going, type Keep, type Overview, type Plan, type Preview, refresh } from './api';
 import { Count, Dot, Field, isCount, Stopped, toFirstWrong } from './parts';
 import { useWords, why } from './words';
+import { mark } from './mark';
 
 type Span = 'days' | 'weeks' | 'months';
 const most: Record<Span, number> = { days: 366, weeks: 520, months: 240 };
@@ -91,7 +92,7 @@ export default function PlanDialog({ uuid, data, onClose }: { uuid: string; data
     if (asked) {
         return (
             <Dialog open onClose={() => setAsked(null)} title={t('keep.ask', { count: asked.goes.length, when: day(asked.from, true) })} preventExternalClose={busy}>
-                <div dir={dir} className='bakplus-plan bakplus:grid bakplus:gap-4'>
+                <div dir={dir} ref={mark} className='bakplus-plan bakplus:grid bakplus:gap-4'>
                     <p className='bakplus:text-sm'>{t('keep.ask_text')}</p>
                     <ul className='bakplus-going'>
                         {asked.goes.map((one) => (
@@ -121,7 +122,7 @@ export default function PlanDialog({ uuid, data, onClose }: { uuid: string; data
                 noValidate
                 id='bakplus-form-plan1'
                 dir={dir}
-                className='bakplus-plan bakplus:grid bakplus:gap-6'
+                ref={mark} className='bakplus-plan bakplus:grid bakplus:gap-6'
                 onSubmit={(event) => {
                     event.preventDefault();
                     void save();

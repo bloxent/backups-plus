@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { type Backup, useChanges } from './api';
 import { Dot, Problem, type Tone } from './parts';
 import { useWords, why } from './words';
+import { mark } from './mark';
 
 const kinds = ['added', 'changed', 'removed'] as const;
 const tones: Record<(typeof kinds)[number], Tone> = { added: 'good', changed: 'wait', removed: 'bad' };
@@ -18,7 +19,7 @@ export default function Compare({ uuid, backup, all, onClose }: { uuid: string; 
     const shown = data?.changes.filter(([, one]) => kind === null || one === kind) ?? [];
     return (
         <Dialog open onClose={onClose} title={t('compare.title')}>
-            <div dir={dir} className='bakplus-compare bakplus:grid bakplus:gap-4'>
+            <div dir={dir} ref={mark} className='bakplus-compare bakplus:grid bakplus:gap-4'>
                 <div className='bakplus:grid bakplus:gap-1.5'>
                     <label htmlFor='bakplus-other' className='bakplus:text-sm'>
                         {t('compare.with', { date: day(backup.at) })}

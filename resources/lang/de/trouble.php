@@ -45,6 +45,7 @@ return [
     'no_right_databases' => 'Du darfst die Datenbanken dieses Servers nicht ändern.',
     'no_right_exact' => 'Für den genauen Stand brauchst du das Recht, Dateien zu löschen.',
     'no_node' => 'Kein Node, der diesen Speicherort nutzen soll, kann schon Backups machen. Installiere zuerst das Programm der Erweiterung Node.',
+    'missing_node' => 'Das Programm der Erweiterung Node ist auf dem Node :node nicht installiert. Ein Administrator installiert es auf der Seite Node.',
     'secret_again' => 'Die Adresse ist anders. Gib die geheimen Teile neu ein, damit sie nicht an einen fremden Rechner gehen.',
     'place_used' => 'Hier liegen Backups, deshalb kann der Ort nicht wechseln. Füge stattdessen einen neuen hinzu.',
     'sftp_sign_in' => 'Gib ein Passwort oder einen privaten Schlüssel ein.',

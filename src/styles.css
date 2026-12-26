@@ -11,8 +11,8 @@
 
 /* The panel writes titles, names of fields and buttons in capitals. Ours are sentences. */
 :is(.bakplus-page, .bakplus-inside, .bakplus-admin, .bakplus-make, .bakplus-restore, .bakplus-plan, .bakplus-place-form, .bakplus-limits, .bakplus-key, .bakplus-compare, .bakplus-found) *,
-[role='alertdialog']:has(.bakplus-ask) *,
-[role='dialog']:has(.bakplus-ask) * {
+[role='alertdialog'][data-backups-plus-ask] *,
+[role='dialog'][data-backups-plus-ask] * {
     text-transform: none;
     letter-spacing: normal;
 }
@@ -275,7 +275,7 @@ button.bakplus-name:hover bdi {
     transition: border-color 160ms ease-out;
 }
 /* The extension Console Tools puts a button of its own down there. */
-.bakplus-chosen:is(body:has(.cmdt-launch) *) {
+.bakplus-chosen[data-above] {
     bottom: 68px;
 }
 .bakplus-chosen[data-some] {
@@ -499,7 +499,7 @@ button.bakplus-name:hover bdi {
     gap: 14px;
 }
 /* The panel puts the X of a dialog on a tile. Ours is only an X. */
-[role='dialog']:has(:is(.bakplus-ask, .bakplus-make, .bakplus-restore, .bakplus-plan, .bakplus-place-form, .bakplus-limits, .bakplus-key, .bakplus-compare, .bakplus-found)) [data-ui='dialog'][data-part='close'] button {
+[role='dialog'][data-backups-plus] [data-ui='dialog'][data-part='close'] button {
     width: 40px;
     height: 40px;
     margin: -4px;
@@ -507,18 +507,18 @@ button.bakplus-name:hover bdi {
     background: transparent;
     color: color-mix(in oklab, var(--muted-foreground) 22%, var(--foreground));
 }
-[role='dialog']:has(:is(.bakplus-ask, .bakplus-make, .bakplus-restore, .bakplus-plan, .bakplus-place-form, .bakplus-limits, .bakplus-key, .bakplus-compare, .bakplus-found)) [data-ui='dialog'][data-part='close'] button:hover {
+[role='dialog'][data-backups-plus] [data-ui='dialog'][data-part='close'] button:hover {
     color: var(--foreground);
 }
 /* In a language that is read from right to left the title starts at the right, and the X is at the left. */
-[role='dialog']:has([dir='rtl']:is(.bakplus-ask, .bakplus-make, .bakplus-restore, .bakplus-plan, .bakplus-place-form, .bakplus-limits, .bakplus-key, .bakplus-compare, .bakplus-found)) {
+[role='dialog'][data-backups-plus][data-backups-plus='rtl'] {
     direction: rtl;
 }
-[role='dialog']:has([dir='rtl']:is(.bakplus-ask, .bakplus-make, .bakplus-restore, .bakplus-plan, .bakplus-place-form, .bakplus-limits, .bakplus-key, .bakplus-compare, .bakplus-found)) [data-ui='dialog'][data-part='close'] {
+[role='dialog'][data-backups-plus][data-backups-plus='rtl'] [data-ui='dialog'][data-part='close'] {
     right: auto;
     left: 0;
 }
-[role='dialog']:has([dir='rtl']:is(.bakplus-ask, .bakplus-make, .bakplus-restore, .bakplus-plan, .bakplus-place-form, .bakplus-limits, .bakplus-key, .bakplus-compare, .bakplus-found)) [data-ui='dialog'][data-part='title'] {
+[role='dialog'][data-backups-plus][data-backups-plus='rtl'] [data-ui='dialog'][data-part='title'] {
     padding-inline: 0 16px;
 }
 /* Backups or files that will be gone: long lists scroll inside, short ones do not. */

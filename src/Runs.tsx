@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { address, isBusy, type May, refresh, type Run } from './api';
 import { Dot, Stopped } from './parts';
 import { useWords, why } from './words';
+import { ask } from './mark';
 
 const PUT_AWAY = 'bakplus-seen';
 const seenBefore = (): number[] => {
@@ -181,7 +182,7 @@ function Lost({ uuid, run, lost, may }: { uuid: string; run: Run; lost: NonNulla
             )}
             {asking && (
                 <Dialog.Confirm open title={t('over.anyway_ask')} confirm={t('over.anyway')} pending={busy} onClose={() => setAsking(false)} onConfirmed={() => void go()}>
-                    <span className='bakplus-ask'>{t('over.anyway_text')}</span> <Stopped text={stopped} />
+                    <span ref={ask} className='bakplus-ask'>{t('over.anyway_text')}</span> <Stopped text={stopped} />
                 </Dialog.Confirm>
             )}
         </div>

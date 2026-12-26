@@ -45,6 +45,7 @@ return [
     'no_right_databases' => 'You may not change the databases of this server.',
     'no_right_exact' => 'For an exact state you need the right to delete files.',
     'no_node' => 'No node that should use this storage can make backups yet. Install the program of the extension Node first.',
+    'missing_node' => 'The program of the extension Node is not installed on the node :node. An administrator installs it on the page Node.',
     'secret_again' => 'The address changed. Type the secret parts again, so that they are not sent to a machine they were not meant for.',
     'place_used' => 'There are backups at this storage, so its place cannot change. Add a new storage instead.',
     'sftp_sign_in' => 'Type a password or a private key.',

@@ -45,6 +45,7 @@ return [
     'no_right_databases' => 'Vous ne pouvez pas modifier les bases de données de ce serveur.',
     'no_right_exact' => 'Pour un état exact, il vous faut le droit de supprimer des fichiers.',
     'no_node' => 'Aucun nœud devant utiliser ce stockage ne peut encore faire de sauvegardes. Installez d\'abord le programme de l\'extension Node.',
+    'missing_node' => 'Le programme de l\'extension Node n\'est pas installé sur le nœud :node. Un administrateur l\'installe sur la page Node.',
     'secret_again' => 'L\'adresse a changé. Saisissez à nouveau les parties secrètes pour qu\'elles n\'aillent pas à une autre machine.',
     'place_used' => 'Ce stockage contient des sauvegardes, son emplacement ne peut donc pas changer. Ajoutez-en un nouveau.',
     'sftp_sign_in' => 'Saisissez un mot de passe ou une clé privée.',

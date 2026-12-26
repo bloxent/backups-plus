@@ -6,6 +6,7 @@ namespace Backups;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Node\Program;
@@ -20,6 +21,9 @@ final class TickCommand extends Command
     /** Seconds without a sign of life, after which a run counts as cut off. A step takes a minute at most. */
     private const int SILENT = 100;
 
+    /** Said in the cache while the files left in servers were tidied within the last hour. */
+    private const string LEFT = 'bakplus:leftovers';
+
     protected $signature = 'backups-plus:tick {--all : also do now what is done once an hour or once a day}';
 
     protected $description = 'Starts backups that are due and looks after the ones that run';
@@ -31,7 +35,6 @@ final class TickCommand extends Command
         if ($this->option('all') || Cache::add('bakplus:hour', true, 3500)) {
             $this->each('servers', $this->servers(...));
             $this->each('gone', $this->gone(...));
-            $this->each('leftovers', $this->leftovers(...));
             $this->each('dumps', Dumps::tidyAll(...));
             $this->each('checks', $this->checks(...));
             $this->each('late', Told::late(...));
@@ -40,7 +43,7 @@ final class TickCommand extends Command
         if ($this->option('all') || Cache::add('bakplus:day', true, 86000)) {
             $this->each('rules', $this->rules(...));
         }
-        $this->each('look', $this->look(...));
+        $this->each('nodes', $this->nodes(...));
         Run::go();
 
         return self::SUCCESS;
@@ -116,7 +119,54 @@ final class TickCommand extends Command
         foreach (Run::query()->where('status', 'running')->where('beat_at', '<', now()->subSeconds(self::SILENT))->pluck('id') as $id) {
             Work::dispatch($id);
         }
-        Run::query()->where('hushed', true)->whereNotIn('status', Run::BUSY)->where('ended_at', '>', now()->subDay())->get()->each(Game::goOn(...));
+    }
+
+    /** Whatever asks a node goes to the queue, so that the panel's scheduler never waits for one. Asked for by hand it is done at once. */
+    private function nodes(): void
+    {
+        if ($this->option('all')) {
+            Cache::forget(self::LEFT);
+            Asking::dispatchSync();
+        } elseif (self::hushed()->exists() || self::unseen()->exists() || (! Cache::has(self::LEFT) && (self::downloads()->exists() || self::trials()->exists()))) {
+            Asking::dispatch();
+        }
+    }
+
+    /** The work of Asking. Nothing is begun after $until; a node that did not answer is left alone for the rest of it. */
+    public static function askNodes(int $until): void
+    {
+        foreach (self::hushed()->get() as $run) {
+            if (time() >= $until) {
+                return;
+            }
+            Game::goOn($run);
+        }
+        // Files of downloads and trials: once an hour.
+        if (Cache::add(self::LEFT, true, 3500)) {
+            self::leftovers($until);
+        }
+        self::look($until);
+    }
+
+    private static function hushed(): Builder
+    {
+        return Run::query()->where('hushed', true)->whereNotIn('status', Run::BUSY)->where('ended_at', '>', now()->subDay());
+    }
+
+    private static function unseen(): Builder
+    {
+        return Care::query()->whereNull('gone_at')->where(fn ($query) => $query->whereNull('looked_at')->orWhere('looked_at', '<', now()->subDay()));
+    }
+
+    private static function downloads(): Builder
+    {
+        return Run::query()->where(['kind' => 'download', 'status' => 'done'])->where('ended_at', '<', now()->subDay())->where('step', '!=', 'tidied');
+    }
+
+    /** Files of a trial that could not be taken away right after it. */
+    private static function trials(): Builder
+    {
+        return Run::query()->where('kind', 'check')->whereNotIn('status', Run::BUSY)->whereNotNull('data->folder');
     }
 
     /** New servers get the plan for all; renamed, moved and deleted ones are noted. */
@@ -164,16 +214,21 @@ final class TickCommand extends Command
     }
 
     /** Files that were made for a download lie in the server for a day. */
-    private function leftovers(): void
+    private static function leftovers(int $until): void
     {
-        foreach (Run::query()->where(['kind' => 'download', 'status' => 'done'])->where('ended_at', '<', now()->subDay())->where('step', '!=', 'tidied')->get() as $run) {
+        foreach (self::downloads()->get() as $run) {
+            if (time() >= $until) {
+                return;
+            }
             $server = $run->server();
             if ($server === null || (new Files($server))->tidy(Files::HOME.'/downloads/'.basename((string) $run->data['file']))) {
                 $run->update(['step' => 'tidied']);
             }
         }
-        // Files of a trial that could not be taken away right after it.
-        foreach (Run::query()->where('kind', 'check')->whereNotIn('status', Run::BUSY)->whereNotNull('data->folder')->get() as $run) {
+        foreach (self::trials()->get() as $run) {
+            if (time() >= $until) {
+                return;
+            }
             $server = Server::query()->where('uuid', $run->data['tried'])->first();
             if ($server === null || (new Files($server))->tidy($run->data['folder'])) {
                 $run->note(['folder' => null]);
@@ -210,18 +265,23 @@ final class TickCommand extends Command
     }
 
     /** Once a day for every server: is everything still where the list says? */
-    private function look(): void
+    private static function look(int $until): void
     {
-        foreach (Care::query()->whereNull('gone_at')->where(fn ($query) => $query->whereNull('looked_at')->orWhere('looked_at', '<', now()->subDay()))->orderBy('looked_at')->limit(10)->get() as $care) {
+        $silent = [];
+        foreach (self::unseen()->orderBy('looked_at')->limit(10)->get() as $care) {
+            if (time() >= $until) {
+                return;
+            }
             $care->update(['looked_at' => CarbonImmutable::now()]);
             $server = $care->server();
             if ($server !== null) {
-                self::lookAt($server);
+                self::lookAt($server, $until, $silent);
             }
         }
     }
 
-    public static function lookAt(Server $server): int
+    /** @param array<int, true> $silent the nodes that did not answer */
+    public static function lookAt(Server $server, int $until = PHP_INT_MAX, array &$silent = []): int
     {
         // What is just being made or marked is not lost, and not new either.
         if (Run::query()->where('uuid', $server->uuid)->whereIn('status', Run::BUSY)->exists()) {
@@ -237,12 +297,13 @@ final class TickCommand extends Command
         foreach (array_unique($spots, SORT_REGULAR) as [$host, $id]) {
             $part = Part::query()->find($id);
             // Another node is not given the key every day only to look.
-            if ($part === null || $part->node_id === null || ! Node::query()->whereKey($part->node_id)->exists()) {
+            if ($part === null || $part->node_id === null || isset($silent[$part->node_id]) || time() >= $until || ! Node::query()->whereKey($part->node_id)->exists()) {
                 continue;
             }
             try {
                 $new += Saved::compare($server->uuid, $host, $part, $part->program($host)->backups($part->address()));
             } catch (Trouble) {
+                $silent[$part->node_id] = true;
                 // Not to be reached now. That says nothing about the backups.
             }
         }

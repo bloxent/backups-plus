@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Stopped } from '../parts';
 import { useWords, why } from '../words';
 import { base, refresh, type Sheet } from './api';
+import { mark } from '../mark';
 
 /** Browsers only offer the clipboard on https; without it a file still works. */
 const copy = async (text: string) => {
@@ -43,7 +44,7 @@ export default function Key({ id, sheet, onClose }: { id: number; sheet: Sheet; 
     };
     return (
         <Dialog open onClose={() => undefined} title={t('admin.key_title')} hideCloseIcon preventExternalClose>
-            <div dir={dir} className='bakplus-key bakplus:grid bakplus:gap-5'>
+            <div dir={dir} ref={mark} className='bakplus-key bakplus:grid bakplus:gap-5'>
                 <p className='bakplus:text-sm'>{t('admin.key_text')}</p>
                 <dl className='bakplus-sheet'>
                     <div>

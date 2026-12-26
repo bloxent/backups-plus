@@ -5,7 +5,7 @@
 # In braces, so that all of it is read before it begins: a change to this file does no harm to a run that is going on.
 {
 cd "$(dirname "$0")/.." || exit 1
-export BENCH=${1:?which panel} MSYS_NO_PATHCONV=1 PYTHONDONTWRITEBYTECODE=1; shift
+export BYTEPRINT_RUN=$(date +%H%M%S)$$ BENCH=${1:?which panel} MSYS_NO_PATHCONV=1 PYTHONDONTWRITEBYTECODE=1; shift
 export NODE_PROGRAM=${NODE_PROGRAM:-byteprint-node-${BENCH#byteprint-}}
 box=$BENCH-panel-1; bad=0; at=/tmp/backups-plus-tests; since=$(docker exec -u nginx -w /app "$box" php artisan tinker --execute "echo 'now=', now()->format('Y-m-d H:i:s');" | grep -oE '[0-9]{4}-[0-9: -]{14}$') || exit 1  # the panel's own clock, its log is written by it
 # Two runs on one panel take each other's servers and storages away.

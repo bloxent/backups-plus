@@ -6,6 +6,7 @@ import { Dot, Problem, Stopped } from '../parts';
 import { useWords, why } from '../words';
 import { base, type Found, type Place, refresh, type Setup, type Tested, tried } from './api';
 import PlaceDialog from './PlaceDialog';
+import { ask, mark } from '../mark';
 
 type Open = { what: 'add' } | { what: 'change' | 'remove' | 'found'; place: Place };
 
@@ -57,7 +58,7 @@ export default function Places({ setup }: { setup: Setup }) {
             {open?.what === 'found' && <Search place={open.place} onClose={close} />}
             {open?.what === 'remove' && (
                 <Dialog.Confirm open title={t('admin.remove_ask', { name: open.place.name })} confirm={t('admin.remove')} pending={removing} onClose={close} onConfirmed={() => void remove(open.place)}>
-                    <span className='bakplus-ask'>{t('admin.remove_text')}</span> {!open.place.key_kept && t('admin.remove_key')} <Stopped text={stopped} />
+                    <span ref={ask} className='bakplus-ask'>{t('admin.remove_text')}</span> {!open.place.key_kept && t('admin.remove_key')} <Stopped text={stopped} />
                 </Dialog.Confirm>
             )}
         </div>
@@ -202,7 +203,7 @@ function Search({ place, onClose }: { place: Place; onClose: () => void }) {
     };
     return (
         <Dialog open onClose={onClose} title={t('admin.found_title', { name: place.name })}>
-            <div dir={dir} className='bakplus-found bakplus:grid bakplus:gap-4'>
+            <div dir={dir} ref={mark} className='bakplus-found bakplus:grid bakplus:gap-4'>
                 <p className='bakplus:text-sm bakplus-quiet'>{t('admin.found_text')}</p>
                 {!data && isFetching ? (
                     <Spinner centered />

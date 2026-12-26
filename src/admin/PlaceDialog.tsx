@@ -4,6 +4,7 @@ import { Dot, Field, inSight, Stopped, toFirstWrong, Ways } from '../parts';
 import { useWords, why } from '../words';
 import { type Config, type Kind, type Place, refresh, type Setup, type Sheet, type Tested, tried } from './api';
 import Key from './Key';
+import { mark } from '../mark';
 
 type Answer = { id: number; sheet: Sheet | null; nodes: Tested[] };
 
@@ -92,7 +93,7 @@ export default function PlaceDialog({ setup, place, onClose }: { setup: Setup; p
                 noValidate
                 id='bakplus-form-placedialog1'
                 dir={dir}
-                className='bakplus-place-form bakplus:grid bakplus:gap-5'
+                ref={mark} className='bakplus-place-form bakplus:grid bakplus:gap-5'
                 onSubmit={(event) => {
                     event.preventDefault();
                     void save();
