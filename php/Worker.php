@@ -25,7 +25,7 @@ final class Worker
     private const int SPAN = 20;
 
     /** Goes away by itself, so a backup is tried again. */
-    private const array PASSING = ['store', 'silent', 'interrupted', 'store_busy', 'no_connection', 'address_unknown', 'too_slow', 'busy', 'node', 'updating'];
+    private const array PASSING = ['store', 'silent', 'interrupted', 'store_busy', 'no_connection', 'address_unknown', 'too_slow', 'busy', 'node', 'updating', 'cloud_silent', 'store_limits'];
 
     private const int STOP_SECONDS = 120;
 
@@ -269,7 +269,7 @@ final class Worker
         $part->mustHold($server);
         $data = $this->run->data;
         $kind = $this->run->kind === 'restore' ? 'safety' : $data['kind'];
-        $job = Program::of($server)->backup($part->address(), $this->ignored($server), Saved::tags($server, $kind, $data['note'] ?? null, $this->run->user()?->username, $data['databases']));
+        $job = Program::of($server)->backup($part->address($server->node), $this->ignored($server), Saved::tags($server, $kind, $data['note'] ?? null, $this->run->user()?->username, $data['databases']));
         $this->run->note(['part' => $part->id]);
         $this->run->update(['job' => $job, 'step' => 'saving', 'percent' => null] + ($this->run->kind === 'restore' ? [] : ['place_id' => $part->place_id]));
 
@@ -338,7 +338,7 @@ final class Worker
             return [];
         }
         try {
-            $sizes = array_column(Program::of($server)->backupFiles($part->address(), $snapshot, Dumps::FOLDER)['items'], 'size', 'name');
+            $sizes = array_column(Program::of($server)->backupFiles($part->address($server->node), $snapshot, Dumps::FOLDER)['items'], 'size', 'name');
         } catch (Trouble $trouble) {
             if ($trouble->reason !== 'not_found') {
                 throw $trouble;
@@ -364,7 +364,7 @@ final class Worker
             $part = Part::of($place, $server->node_id);
             $saved->update(['second_place_id' => $place->id, 'second_part_id' => $part->id]);
             $part->mustHold($server);
-            $job = Program::of($server)->backup($part->address(), $this->ignored($server), Saved::tags($server, $saved->kind, $saved->note, $saved->person, $saved->databases ?? []));
+            $job = Program::of($server)->backup($part->address($server->node), $this->ignored($server), Saved::tags($server, $saved->kind, $saved->note, $saved->person, $saved->databases ?? []));
             $this->run->update(['job' => $job, 'step' => 'copying', 'percent' => null]);
         } catch (Refusal|Trouble $trouble) {
             $saved->update(['second_code' => Refusal::codeOf($trouble)[0]]);
@@ -528,7 +528,7 @@ final class Worker
         }
         ['part' => $part, 'snapshot' => $snapshot] = $saved->source($server, $data['second'] ?? false);
         $options = array_filter(['to' => $this->comes(), 'from' => $saved->host === $server->uuid ? null : $saved->host]);
-        $job = Program::of($server)->restore($part->address(), $snapshot, array_map(fn (array $one): string => Dumps::FOLDER.'/'.$one['file'], $wanted), false, $options);
+        $job = Program::of($server)->restore($part->address($server->node), $snapshot, array_map(fn (array $one): string => Dumps::FOLDER.'/'.$one['file'], $wanted), false, $options);
         $this->run->note(['imports' => $wanted, 'collect' => $wanted]);
         $this->run->update(['job' => $job, 'step' => 'fetching', 'percent' => null]);
 
@@ -572,9 +572,9 @@ final class Worker
         if ($data['safety']) {
             // The node compares right before it writes: nothing is lost that this backup does not hold, except what a person let go.
             $safe = Saved::query()->findOrFail($data['saved']);
-            $options['guard'] = ['place' => Part::query()->findOrFail($safe->part_id)->address(), 'id' => $safe->snapshot, 'let_go' => $data['let_go'] ?? null, 'own' => [Files::HOME, ...(new Files($server))->passing()]];
+            $options['guard'] = ['place' => Part::query()->findOrFail($safe->part_id)->address($server->node), 'id' => $safe->snapshot, 'let_go' => $data['let_go'] ?? null, 'own' => [Files::HOME, ...(new Files($server))->passing()]];
         }
-        $job = Program::of($server)->restore($part->address(), $snapshot, $data['paths'], $data['how'] === 'exact', $options);
+        $job = Program::of($server)->restore($part->address($server->node), $snapshot, $data['paths'], $data['how'] === 'exact', $options);
         $this->run->update(['job' => $job, 'step' => 'bringing', 'percent' => null]);
 
         return 2;
@@ -687,7 +687,7 @@ final class Worker
             $saved = Saved::query()->find($data['backup']) ?? throw new Refusal('backup_gone');
             ['part' => $part, 'snapshot' => $snapshot] = $saved->source($server, $data['second'] ?? false);
             $this->run->note(['file' => Files::HOME."/downloads/{$this->run->id}-{$data['name']}"]);
-            $job = Program::of($server)->pack($part->address(), $snapshot, $data['path'], $this->run->data['file'], $saved->host === $server->uuid ? null : $saved->host);
+            $job = Program::of($server)->pack($part->address($server->node), $snapshot, $data['path'], $this->run->data['file'], $saved->host === $server->uuid ? null : $saved->host);
             $this->run->update(['job' => $job, 'step' => 'packing']);
 
             return 2;
@@ -858,7 +858,7 @@ final class Worker
             $folder = Files::HOME."/trial-{$this->run->id}";
             $this->run->note(['tried' => $saved->uuid, 'files' => $files, 'folder' => $folder]);
             $server = Server::query()->where('uuid', $saved->uuid)->firstOrFail();
-            $this->run->update(['job' => Program::of($server)->restore($part->address(), $saved->idAt($part), array_keys($files), false, ['to' => $folder, 'verify' => true]), 'step' => 'trying']);
+            $this->run->update(['job' => Program::of($server)->restore($part->address($server->node), $saved->idAt($part), array_keys($files), false, ['to' => $folder, 'verify' => true]), 'step' => 'trying']);
 
             return 2;
         }
@@ -1003,6 +1003,10 @@ final class Worker
         $data = $run->data;
         $server = $run->server();
         $this->stopJob();
+        // The node was turned away: whether the sign-in is really over, the panel finds out for itself.
+        if (in_array($code, ['store_signed_out', 'store_client'], true) && ($place = Place::query()->find($run->place_id)) !== null) {
+            Cloud::ask($place);
+        }
         // Counted before the run counts as ended, so that nobody sees the one without the other.
         $care = $run->kind === 'backup' && $server !== null && $code !== 'stopped' && ! isset($data['saved']) ? Care::of($server) : null;
         $care?->update(['failures' => $care->failures + 1, 'failed_code' => $code, 'failed_at' => CarbonImmutable::now()]);

@@ -1,4 +1,5 @@
 """What must never happen: something lost, or something said that is not so. Each part was seen to go wrong once. python tests/losses.py [number …]"""
+import tempfile
 from stage import *
 
 KEEP = {"days": 1, "weeks": 0, "months": 0, "hand": False}
@@ -123,11 +124,15 @@ def dots():
     is_("only where older, and the database all the same", ("done", [], "7"), (run["status"], run["data"].get("remarks", []), sql(f"select id from {name}.t")))
     is_("nothing of ours is left", "", sh(NODE, f"ls -d '{folder(A)}/.backups-plus' 2>/dev/null || true").strip())
     # Whoever may read files has not therefore the right to see the databases.
-    seen = subprocess.Popen(["docker", "exec", "-i", NODE, "sh"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, env=env)
+    # Into a file: a pipe nobody reads fills up, and then the way to a Docker far away stands still for everybody.
+    caught = tempfile.TemporaryFile()
+    seen = subprocess.Popen(["docker", "exec", "-i", NODE, "sh"], stdin=subprocess.PIPE, stdout=caught, env=env)
     seen.stdin.write(f"i=0; while [ $i -lt 1500 ]; do cat '{folder(A)}'/.backups-plus/databases/* 2>/dev/null; sleep 0.02; i=$((i+1)); done".encode())
     seen.stdin.close()
     backup(A)
-    text = seen.stdout.read()
+    seen.wait()
+    caught.seek(0)
+    text = caught.read()
     is_("a written out database was there and cannot be read", (True, False), (len(text) > 0, b"INSERT INTO" in text or b"CREATE TABLE" in text))
 
 

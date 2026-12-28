@@ -21,7 +21,7 @@ On every server a page that says at a glance when the last good backup was, wher
 
 For the owner of the panel, under Backups Plus in the administration
 
-- storages: a folder on the node, S3 and everything that speaks it, SFTP. Tried from the nodes before they are saved
+- storages: a folder on the node, S3 and everything that speaks it, SFTP, Google Drive and OneDrive. Tried from the nodes before they are saved
 - which nodes and eggs save where, and a second storage where every backup is stored once more
 - limits per server: number, space, how often
 - a list of all servers, those without a good backup for three days first, and a mail when a backup failed twice in a row
@@ -77,7 +77,7 @@ In the administration: which servers have a good backup, which need a look, and 
 
 ### Add a storage
 
-A folder on the node, S3 or SFTP. It is tried from the nodes before it is saved, and then its keys are shown once.
+A folder on the node, S3, SFTP, Google Drive or OneDrive. It is tried from the nodes before it is saved, and then its keys are shown once.
 
 ![The dialog for a new storage](art/add-storage.webp)
 
@@ -130,6 +130,46 @@ The panel's queue worker and its scheduler (cron) have to run, as Pterodactyl as
 Then open Backups Plus in the administration and add a storage. For databases the machine of the panel needs `mariadb-dump` and `mariadb` (or
 `mysqldump` and `mysql`); the panel's Docker image has them.
 
+## Google Drive and OneDrive
+
+**Not tried with real accounts yet.** Everything here was tested with the real restic and rclone against stand-ins for Google and Microsoft that we wrote after their public documentation. Try it with
+a server you can spare, bring a backup back, and keep a second storage of another kind until you trust it. Tell us in the issues what happened, good or bad.
+
+Nobody stands between your panel and your account: you make a client of your own there, once, and the panel uses that. The panel needs an https address with a real name.
+The program on each node has to be 1.5.0 or newer, installed or updated with the command on the page Node with *Backups* ticked. Other storages go on with an older one.
+
+**Google Drive**
+
+1. At [console.cloud.google.com](https://console.cloud.google.com) make a project and switch on the *Google Drive API* in it.
+2. Under *Google Auth Platform* fill in the name and an e-mail address, choose *External* as the audience and press *Publish app*. **As long as the app is in testing, Google ends every
+   sign-in after 7 days.** The only right asked for is `drive.file`, which Google does not count as sensitive.
+3. Under *Clients* create one of the type *Web application*. Its *Authorized redirect URI* is the address the dialog of the panel shows: `https://<your panel>/extensions/backups-plus/signed-in`.
+4. Type the client ID and the secret into the dialog and press *Sign in with Google*.
+
+**OneDrive**
+
+1. At [entra.microsoft.com](https://entra.microsoft.com), *App registrations*, press *New registration*. For a personal account choose a kind that includes personal Microsoft accounts,
+   for an organisation *this directory only*. The redirect URI is of the kind *Web*, with the address the dialog shows.
+2. Under *Certificates & secrets* make a client secret and copy its value. It runs out on the date you choose there: type a new one into the storage before. A new sign-in is not needed for that.
+3. Type the application ID and the secret into the dialog and press *Sign in with Microsoft*. For an organisation also its directory ID.
+
+What to know:
+
+- With Google and with a personal OneDrive the sign-in sees only what this client made itself, never your other files. In OneDrive that is the folder `Apps`. For organisations
+  the panel asks for `Files.ReadWrite`, which reaches the whole OneDrive of that account, so take an account that is there for the backups only.
+- For the same reason old backups are only found with **the same client**. Keep its ID and secret together with the key of the storage.
+- The tokens lie encrypted in the panel's database and are renewed by the panel, also once a day when nothing is saved. The browser never gets one. A node that saves there gets the client, its secret
+  and the tokens for its work. Whoever breaks into a node can then reach what the sign-in reaches, and delete it: a second storage of another kind helps.
+- **Before you go back to a version older than 1.1.0** (`byp undo`), give the servers another storage. An older version knows nothing of these two: it cannot use them and only says that something went wrong. What lies there
+  stays, and can be used again after the next update. All other storages go on.
+- If the sign-in is withdrawn or runs out, the storage says so and is not asked again until you sign in anew. A full drive, too many questions and a folder that is gone are said, too.
+- Both limit how much and how often one may ask. Google takes 750 GB a day from one account. First backups of large servers take their time; S3 and SFTP are faster.
+- What is tidied away at OneDrive goes into its recycle bin first: 30 days for a personal account, 93 for an organisation, unless you empty it. Until then it counts as used space. At Google Drive it is
+  gone at once.
+- Removing the storage in the panel leaves backups and sign-in there. The sign-in ends in the settings of your Google or Microsoft account.
+- The panel itself speaks to `oauth2.googleapis.com`, `www.googleapis.com`, `login.microsoftonline.com` and `graph.microsoft.com`, only for such a storage. The nodes reach the same services through
+  [rclone](https://rclone.org), and OneDrive sends files over further addresses of Microsoft.
+
 ## The keys
 
 Everything at a storage is encrypted. When you add one, a sheet with its keys is shown once. **Keep it somewhere else**, in a password manager for
@@ -153,7 +193,7 @@ printf 'node-2' | openssl dgst -sha256 -hmac 'the key of the storage'
 
 ### What the sign-in of the storage still allows
 
-The nodes also need the access key of the S3 storage or the sign-in of the SFTP machine, and that is the same for all nodes of one storage. Whoever
+The nodes also need the access key of the S3 storage, the sign-in of the SFTP machine or that of Google Drive and OneDrive, and that is the same for all nodes of one storage. Whoever
 breaks into a node cannot read the backups of the others with it, but could **delete** them. Against that:
 
 - one storage with a bucket or user of its own for each node: add several and choose under "Nodes" which one uses it, or
@@ -171,6 +211,10 @@ export RESTIC_PASSWORD='the key of the node from the sheet'
 export RESTIC_REPOSITORY=/var/lib/byteprint-node/backups/backups-node-1
 # or S3
 export RESTIC_REPOSITORY=s3:https://s3.example.com/bucket/folder/node-1 AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...
+# or Google Drive, with rclone and the same client in its settings (rclone config); a OneDrive of a person has "Apps/name of your app/" before Byteprint
+export RESTIC_REPOSITORY="rclone:myremote:Byteprint/node-1"
+# or, simpler for both: download the folder node-1 in the browser and unpack it
+export RESTIC_REPOSITORY=/home/somebody/node-1
 # or on the machine an SFTP storage lies on
 export RESTIC_REPOSITORY=/home/somebody/folder/node-1
 
@@ -244,7 +288,7 @@ What people do is written into the activity log of the server.
 ## What happens when
 
 - **The server is deleted**: its backups stay for 30 days, locked ones until you delete them. You can give them to another server.
-- **It moves to another node**: backups on S3 and SFTP go with it. Those in a folder of the old node stay there and cannot be opened from the new one.
+- **It moves to another node**: backups on S3, SFTP, Google Drive and OneDrive go with it. Those in a folder of the old node stay there and cannot be opened from the new one.
 - **It is reinstalled**: the backups stay. While something is being brought back, a reinstall is refused.
 - **The panel is installed anew**, or this extension was removed: add the storage again with "old key". Servers that still exist have their backups back in
   their list within some minutes; those of other servers are under "Find old backups" and can be given to a server of today.

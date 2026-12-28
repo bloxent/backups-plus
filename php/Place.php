@@ -10,11 +10,11 @@ use Pterodactyl\Models\Node;
 use Pterodactyl\Models\Server;
 
 /**
- * A place backups are saved at: a folder on the node, S3 or a machine with SFTP.
+ * A place backups are saved at: a folder on the node, S3, a machine with SFTP, Google Drive or OneDrive.
  *
  * @property int $id
  * @property string $name
- * @property string $kind local, s3 or sftp
+ * @property string $kind local, s3, sftp, drive or onedrive
  * @property array<string, mixed> $config
  * @property list<int>|null $nodes
  * @property list<int>|null $eggs
@@ -27,10 +27,11 @@ final class Place extends Model
 {
     /** What the program says when a storage does not give a backup now, whatever the reason: another one with the same backup may. */
     public const array GONE = ['store', 'store_keys', 'store_busy', 'no_store', 'no_connection', 'address_unknown', 'address_private', 'too_slow', 'wrong_key', 'sign_in', 'key', 'putty_key',
-        'host_unknown', 'host_changed', 'no_sftp', 'certificate', 'not_found', 'damaged'];
+        'host_unknown', 'host_changed', 'no_sftp', 'certificate', 'not_found', 'damaged',
+        'store_full', 'store_limits', 'store_signed_out', 'store_client', 'store_rights', 'store_off', 'cloud_silent', 'no_rclone'];
 
     /** What never leaves the panel again. */
-    public const array SECRET = ['key', 'secret', 'password', 'passphrase', 'encryption', 'dumps'];
+    public const array SECRET = ['key', 'secret', 'password', 'passphrase', 'encryption', 'dumps', 'refresh', 'access'];
 
     protected $table = 'bakplus_places';
 
@@ -77,6 +78,7 @@ final class Place extends Model
         return ['password' => $this->keyOf($number), 'store' => match ($this->kind) {
             'local' => ['kind' => 'local', 'name' => $this->folderOf($number)],
             's3' => ['kind' => 's3', 'address' => $this->folderOf($number), 'region' => $is['region'] ?? '', 'key' => $is['key'], 'secret' => $is['secret'], 'in_path' => (bool) ($is['in_path'] ?? true)],
+            'drive', 'onedrive' => Cloud::store($this, $this->folderOf($number)),
             default => ['kind' => 'sftp', 'folder' => $this->folderOf($number), 'login' => array_filter([
                 'host' => $is['host'], 'port' => (int) $is['port'], 'user' => $is['user'], 'password' => $is['password'] ?? null, 'key' => $is['key'] ?? null,
                 'passphrase' => $is['passphrase'] ?? null, 'host_key' => $is['host_key'] ?? null,

@@ -35,7 +35,7 @@ final readonly class AdminController
             'places' => $sorted->map(fn (Place $place): array => [
                 'id' => $place->id, 'name' => $place->name, 'kind' => $place->kind, 'config' => $place->open(), 'nodes' => $place->nodes ?? [], 'eggs' => $place->eggs ?? [], 'second_id' => $place->second_id, 'active' => $place->active, 'key_kept' => $place->key_kept,
                 'backups' => (int) ($counts[$place->id]->n ?? 0), 'copies' => (int) ($copies[$place->id] ?? 0), 'added' => (int) ($counts[$place->id]->added ?? 0),
-                'checked_at' => $since($place, 'checked_at'), 'check' => $worst($place, 'check_code'), 'tried_at' => $since($place, 'tried_at'), 'try' => $worst($place, 'try_code'),
+                'sign' => isset($place->config['out']) ? Refusal::words($place->config['out']) : null, 'checked_at' => $since($place, 'checked_at'), 'check' => $worst($place, 'check_code'), 'tried_at' => $since($place, 'tried_at'), 'try' => $worst($place, 'try_code'),
                 'parts' => $parts->get($place->id, collect())->sortBy('number')->map(fn (Part $part): array => ['number' => $part->number, 'node' => $names->get($part->node_id), 'check' => $part->check_code === null ? null : Refusal::words($part->check_code), 'try' => $part->try_code === null ? null : Refusal::words($part->try_code)])->values()->all(),
                 'checking' => Run::query()->where(['kind' => 'check', 'place_id' => $place->id])->whereIn('status', Run::BUSY)->exists(),
             ])->all(),
@@ -51,6 +51,7 @@ final readonly class AdminController
             'games' => array_values((array) Options::get('games')),
             'sums' => ['servers' => Server::query()->count(), 'late' => $this->cares()->filter(fn (Care $care): bool => $care->isLate() || $care->failures > 0)->count(), 'gone' => Care::query()->whereNotNull('gone_at')->count(),
                 'none' => Server::query()->whereNotIn('uuid', Care::query()->whereNotNull('good_at')->select('uuid'))->count(), 'running' => Run::query()->where('status', 'running')->count(), 'waiting' => Run::query()->where('status', 'waiting')->count()],
+            'redirect' => Cloud::redirect(),
             'late_days' => Options::number('late_days'), 'gone_days' => Options::number('gone_days'),
         ]);
     }
@@ -146,7 +147,7 @@ final readonly class AdminController
         $old = $place === null ? null : Place::query()->findOrFail($place);
         $kind = $old?->kind ?? $request->string('kind')->toString();
         $asked = $request->validate([
-            'name' => 'required|string|max:80', 'kind' => [$old === null ? 'required' : 'nullable', 'in:local,s3,sftp'], 'active' => 'required|boolean',
+            'name' => 'required|string|max:80', 'kind' => [$old === null ? 'required' : 'nullable', 'in:local,s3,sftp,drive,onedrive'], 'active' => 'required|boolean',
             'nodes' => 'present|array', 'nodes.*' => 'integer|exists:nodes,id', 'eggs' => 'present|array', 'eggs.*' => 'integer|exists:eggs,id',
             'second_id' => ['present', 'nullable', 'integer', 'exists:bakplus_places,id', 'not_in:'.($place ?? 0)],
             // A key of before, to find old backups again.
@@ -154,11 +155,14 @@ final readonly class AdminController
             ...match ($kind) {
                 's3' => ['config.address' => 'required|string|max:500|regex:#^https?://[^/?\#\s]+/[^?\#\s]+$#', 'config.own_network' => 'nullable|boolean', 'config.region' => 'nullable|string|max:100', 'config.key' => [$old === null ? 'required' : 'nullable', 'string', 'max:500'], 'config.secret' => [$old === null ? 'required' : 'nullable', 'string', 'max:500'], 'config.in_path' => 'required|boolean'],
                 'sftp' => ['config.host' => 'required|string|max:253|regex:/^[^\s\/]+$/', 'config.port' => 'required|integer|min:1|max:65535', 'config.user' => 'required|string|max:200', 'config.folder' => 'required|string|max:500', 'config.password' => 'nullable|string|max:500', 'config.key' => 'nullable|string|max:20000', 'config.passphrase' => 'nullable|string|max:500', 'config.host_key' => 'nullable|string|max:200|starts_with:SHA256:'],
+                'drive', 'onedrive' => [...SignInController::client('config.'), 'config.folder' => ['required', 'string', 'max:150', 'regex:#^(?![ .])[^\\\\/:*?"<>|\x00-\x1f]+(?<![ .])(/(?![ .])[^\\\\/:*?"<>|\x00-\x1f]+(?<![ .]))*$#u'], 'signin' => 'nullable|string|alpha_num|size:40'],
                 default => ['config.folder' => 'required|string|max:60|regex:/^[a-z0-9-]+$/'],
             },
         ]);
         $config = array_filter($asked['config'], fn (mixed $value): bool => $value !== null && $value !== '');
-        if ($old !== null) {
+        if (in_array($kind, Cloud::KINDS, true)) {
+            $config = self::cloud($kind, $config, $asked['signin'] ?? null, $old, $request);
+        } elseif ($old !== null) {
             // Secrets are not shown again, so an empty one means: as before. Never for another machine, or somebody could have them sent there.
             $same = array_all(['address', 'host', 'port', 'user'], fn (string $what): bool => ($old->config[$what] ?? null) == ($config[$what] ?? null));
             foreach (Place::SECRET as $secret) {
@@ -172,7 +176,10 @@ final readonly class AdminController
                     }
                 }
             }
-            $changed = array_any(['address', 'host', 'folder'], fn (string $what): bool => ($old->config[$what] ?? null) !== ($config[$what] ?? null));
+        }
+        if ($old !== null) {
+            // Another account is another place, and with a right to its own files only, another client there sees nothing of this one's.
+            $changed = array_any(['address', 'host', 'folder', 'drive', ...(isset($config['tenant']) && ! isset($config['root']) ? [] : ['client'])], fn (string $what): bool => ($old->config[$what] ?? null) !== ($config[$what] ?? null));
             if ($changed && Saved::query()->where('place_id', $old->id)->orWhere('second_place_id', $old->id)->exists()) {
                 throw new Refusal('place_used');
             }
@@ -201,12 +208,34 @@ final readonly class AdminController
         $new->fill(['name' => $asked['name'], 'config' => $config, 'nodes' => array_map(intval(...), $asked['nodes']) ?: null, 'eggs' => array_map(intval(...), $asked['eggs']) ?: null, 'second_id' => $asked['second_id'], 'active' => $asked['active']]);
         $new->key_kept = $given !== null || $old?->key_kept === true;
         if (! $new->active) {
-            $new->save();
+            Cloud::save($new);
 
             return new JsonResponse(['id' => $new->id, 'nodes' => [], 'sheet' => $old === null && $given === null ? $new->sheet() : null], $old === null ? 201 : 200);
         }
 
         return $this->trial(['kind' => 'save', 'id' => $old?->id, 'place' => $new->only(['name', 'kind', 'config', 'nodes', 'eggs', 'second_id', 'active', 'key_kept', 'sort']), 'given' => $given !== null], $new, $request);
+    }
+
+    /**
+     * The part of a place that only Google Drive and OneDrive have: tokens come from a sign-in or stay as they are, never from the form.
+     *
+     * @param array<string, mixed> $config
+     * @return array<string, mixed>
+     */
+    private static function cloud(string $kind, array $config, ?string $signIn, ?Place $old, Request $request): array
+    {
+        $asked = array_intersect_key($config, ['folder' => 0]);
+        if ($signIn !== null) {
+            return $asked + Cloud::result($signIn, $kind, $config['client'], $config['tenant'] ?? null, $request->user());
+        }
+        $same = $old !== null && $old->config['client'] === $config['client'] && ($old->config['tenant'] ?? 'consumers') === ($config['tenant'] ?? 'consumers');
+        if (! $same) {
+            throw new Refusal('signin_first');
+        }
+        $config = $asked + ['secret' => $config['secret'] ?? $old->config['secret']] + array_diff_key($old->config, ['encryption' => 0, 'dumps' => 0]);
+
+        // A new secret, or one more try after the sign-in was over: said at once, and not by every node after the other.
+        return $config['secret'] !== $old->config['secret'] || isset($config['out']) ? Cloud::again($config) : $config;
     }
 
     /** Asking storages takes a while, so the queue does it. @param array<string, mixed> $about */
@@ -229,7 +258,13 @@ final readonly class AdminController
 
     public function test(Request $request, int $place): JsonResponse
     {
-        return $this->trial(['kind' => 'test', 'id' => $place], Place::query()->findOrFail($place), $request);
+        $place = Place::query()->findOrFail($place);
+        if (isset($place->config['out'])) {
+            // Perhaps it was set right over there.
+            Cloud::ask($place, true);
+        }
+
+        return $this->trial(['kind' => 'test', 'id' => $place->id], $place, $request);
     }
 
     public function check(int $place): JsonResponse
@@ -320,6 +355,6 @@ final readonly class AdminController
     /** @param array<string, mixed> $config */
     private static function spot(array $config): string
     {
-        return mb_strtolower(implode(' ', [$config['address'] ?? '', $config['host'] ?? '', $config['port'] ?? '', rtrim((string) ($config['folder'] ?? ''), '/')]));
+        return mb_strtolower(implode(' ', [$config['address'] ?? '', $config['drive'] ?? '', isset($config['drive']) ? $config['client'] : '', $config['host'] ?? '', $config['port'] ?? '', rtrim((string) ($config['folder'] ?? ''), '/')]));
     }
 }

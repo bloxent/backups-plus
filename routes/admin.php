@@ -2,6 +2,7 @@
 
 use Backups\AdminController;
 use Backups\Plain;
+use Backups\SignInController;
 use Illuminate\Support\Facades\Route;
 
 // /api/admin/extensions/backups-plus, administrators only.
@@ -17,6 +18,8 @@ Route::middleware(Plain::class)->group(function (): void {
     Route::post('/places/{place}/kept', [AdminController::class, 'kept'])->whereNumber('place');
     Route::post('/places/{place}/test', [AdminController::class, 'test'])->whereNumber('place');
     Route::post('/places/{place}/check', [AdminController::class, 'check'])->whereNumber('place');
+    Route::post('/signin', [SignInController::class, 'begin']);
+    Route::get('/signin/{signin}', [SignInController::class, 'look'])->whereAlphaNumeric('signin');
     Route::get('/trials/{trial}', [AdminController::class, 'look'])->whereAlphaNumeric('trial');
     Route::post('/places/{place}/found', [AdminController::class, 'found'])->whereNumber('place');
     Route::post('/places/{place}/hand', [AdminController::class, 'hand'])->whereNumber('place');

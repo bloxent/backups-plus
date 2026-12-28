@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Dot, Field, inSight, Stopped, toFirstWrong, Ways } from '../parts';
 import { useWords, why } from '../words';
 import { type Config, type Kind, type Place, refresh, type Setup, type Sheet, type Tested, tried } from './api';
+import Cloud, { isCloudFolder } from './Cloud';
 import Key from './Key';
 import { mark } from '../mark';
 
@@ -13,7 +14,8 @@ export default function PlaceDialog({ setup, place, onClose }: { setup: Setup; p
     const { t, dir } = useWords();
     const [kind, setKind] = useState<Kind>(place?.kind ?? 'local');
     const [name, setName] = useState(place?.name ?? '');
-    const [configs, setConfigs] = useState<Record<Kind, Config>>({ local: { folder: 'backups' }, s3: { address: '', region: '', in_path: true }, sftp: { host: '', port: 22, user: '', folder: 'backups' }, ...(place && { [place.kind]: place.config }) });
+    const [configs, setConfigs] = useState<Record<Kind, Config>>({ local: { folder: 'backups' }, s3: { address: '', region: '', in_path: true }, sftp: { host: '', port: 22, user: '', folder: 'backups' }, drive: { client: '', folder: 'Byteprint' }, onedrive: { client: '', folder: 'Byteprint' }, ...(place && { [place.kind]: place.kind === 'onedrive' ? { ...place.config, work: place.config.tenant !== 'consumers' } : place.config }) });
+    const [signIn, setSignIn] = useState<Record<string, string>>({});
     const [withKey, setWithKey] = useState(false);
     const [nodes, setNodes] = useState(place?.nodes ?? []);
     const [eggs, setEggs] = useState(place?.eggs ?? []);
@@ -50,6 +52,13 @@ export default function PlaceDialog({ setup, place, onClose }: { setup: Setup; p
             [withKey ? 'key' : 'password']: !place && need(withKey ? 'key' : 'password'),
             folder: need('folder'),
         }),
+        ...((kind === 'drive' || kind === 'onedrive') && {
+            client: need('client'),
+            secret: place?.config.client !== text('client') && need('secret'),
+            tenant: config.work === true && need('tenant'),
+            signin: !signIn[kind] && !(place && place.config.client === text('client') && (kind === 'drive' || (config.work === true ? text('tenant') : 'consumers') === place.config.tenant)) && t('admin.need_signin'),
+            folder: !isCloudFolder(text('folder')) && t('admin.need_cloud_folder'),
+        }),
     };
     const wrongAt = (field: string) => checked && wrongs[field];
 
@@ -60,7 +69,7 @@ export default function PlaceDialog({ setup, place, onClose }: { setup: Setup; p
         setWrong(null);
         setMachine(null);
         const sent = confirmed ? { ...config, host_key: confirmed } : config;
-        const body = { kind, name: name.trim(), config: sent, nodes, eggs, second_id: second || null, active, encryption: old.trim() || null, dumps: oldDumps.trim() || null };
+        const body = { kind, name: name.trim(), config: kind === 'onedrive' && config.work !== true ? { ...sent, tenant: null } : sent, signin: signIn[kind] || null, nodes, eggs, second_id: second || null, active, encryption: old.trim() || null, dumps: oldDumps.trim() || null };
         try {
             const data = await tried<Answer>(place ? 'patch' : 'post', place ? `/places/${place.id}` : '/places', body, (done, of, late) => {
                 setStep([done, of]);
@@ -109,7 +118,7 @@ export default function PlaceDialog({ setup, place, onClose }: { setup: Setup; p
                             setWrong(null);
                             setMachine(null);
                         }}
-                        ways={(['local', 's3', 'sftp'] as const).map((one) => ({ value: one, label: t(`admin.kind_${one}`), about: t(`admin.kind_${one}_text`) }))}
+                        ways={(['local', 's3', 'sftp', 'drive', 'onedrive'] as const).map((one) => ({ value: one, label: t(`admin.kind_${one}`), about: t(`admin.kind_${one}_text`) }))}
                     />
                 )}
                 <Field id='bakplus-p-name' label={t('admin.name')} help={t('admin.name_help')} wrong={wrongAt('name')}>
@@ -176,6 +185,7 @@ export default function PlaceDialog({ setup, place, onClose }: { setup: Setup; p
                         </Field>
                     </>
                 )}
+                {(kind === 'drive' || kind === 'onedrive') && <Cloud key={kind} kind={kind} place={place} redirect={setup.redirect} config={config} set={set} signIn={signIn[kind] ?? ''} onSignIn={(id) => setSignIn({ ...signIn, [kind]: id })} wrongAt={wrongAt} />}
                 <details className='bakplus-extra' open={place !== undefined || undefined}>
                     <summary>{t('admin.who')}</summary>
                     <div className='bakplus:grid bakplus:gap-5 bakplus:pt-4'>

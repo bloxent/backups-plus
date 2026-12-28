@@ -1,7 +1,7 @@
 import { http, queryClient } from '@pterodactyl/sdk';
 import { useQuery } from '@tanstack/react-query';
 
-export type Kind = 'local' | 's3' | 'sftp';
+export type Kind = 'local' | 's3' | 'sftp' | 'drive' | 'onedrive';
 export type Config = Record<string, string | number | boolean>;
 export interface Place {
     id: number;
@@ -20,6 +20,8 @@ export interface Place {
     check: string | null;
     tried_at: string | null;
     try: string | null;
+    /** Why the sign-in at Google or Microsoft is over. */
+    sign: string | null;
     checking: boolean;
     /** Every node keeps its backups in a part of its own, with a key of its own. */
     parts: { number: number; node: string | null; check: string | null; try: string | null }[];
@@ -44,6 +46,8 @@ export interface Setup {
     eggs: { id: number; name: string }[];
     games: Game[];
     sums: { servers: number; late: number; none: number; gone: number; running: number; waiting: number };
+    /** Where Google and Microsoft send people back to. */
+    redirect: string;
     late_days: number;
     gone_days: number;
 }

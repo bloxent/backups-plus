@@ -38,6 +38,7 @@ final class BackupsProvider extends ExtensionProvider
         // Only for our own addresses: routes nobody asks for make every page of the panel slower.
         if (OwnRoutes::needed($this->id())) {
             $this->registerApiRoutes();
+            $this->registerAuthenticatedWebRoutes($this->extensionPath('routes', 'person.php'));
         }
         $this->registerCommands([TickCommand::class, KeyCommand::class, DatabaseCommand::class]);
         $this->registerSchedule(fn (Schedule $schedule) => $schedule->command('backups-plus:tick')->everyMinute()->when(TickCommand::waits(...))->withoutOverlapping(5)->runInBackground());

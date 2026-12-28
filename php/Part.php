@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Cache;
 use Node\Program;
+use Node\Trouble;
 use Pterodactyl\Models\Node;
 use Pterodactyl\Models\Server;
 
@@ -53,10 +54,15 @@ final class Part extends Model
         return Place::query()->find($this->place_id) ?? throw new Refusal('place_gone');
     }
 
-    /** @return array<string, mixed> as the program on the node wants it */
-    public function address(): array
+    /** @param Node|null $for who gets it, when it is not the one that works here. @return array<string, mixed> as the program on the node wants it */
+    public function address(?Node $for = null): array
     {
-        return $this->place()->address($this->number);
+        $place = $this->place();
+        if (Cloud::is($place) && ($node = $for ?? $this->worker()) !== null && ($reason = Cloud::whyNot($node)) !== null) {
+            throw new Trouble($reason);
+        }
+
+        return $place->address($this->number);
     }
 
     /** Backups that lie here, as the first ones or as copies. @return Builder<Saved> */
@@ -73,7 +79,7 @@ final class Part extends Model
             return $own;
         }
 
-        return Node::query()->orderBy('id')->get()->first(fn (Node $node): bool => Program::on($node)->whyNot('backup_exact') === null);
+        return Node::query()->orderBy('id')->get()->first(fn (Node $node): bool => Program::on($node)->whyNot('backup_exact') === null && (! Cloud::is($this->place()) || Cloud::whyNot($node) === null));
     }
 
     /** The program that looks into backups of this server here. Files that are hidden on the server that asks stay hidden. */
@@ -90,7 +96,7 @@ final class Part extends Model
      */
     public function mustHold(Server $server): void
     {
-        if ($this->backups()->exists() && Program::of($server)->backupServers($this->address()) === []) {
+        if ($this->backups()->exists() && Program::of($server)->backupServers($this->address($server->node)) === []) {
             throw new Refusal('store_empty', ['name' => $this->place()->name]);
         }
     }

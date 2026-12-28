@@ -416,6 +416,20 @@ button.bakplus-name:hover bdi {
 .bakplus-tools > :last-child {
     flex: 0 1 260px;
 }
+.bakplus-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+}
+.bakplus-steps {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-block: 8px 0;
+    padding-inline-start: 20px;
+    list-style: decimal;
+    overflow-wrap: anywhere;
+}
 .bakplus-host {
     display: grid;
     align-items: start;

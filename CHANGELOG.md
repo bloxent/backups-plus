@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- Two new kinds of storage: **Google Drive** and **OneDrive**, personal or of an organisation. You sign in with a client of your own; the dialog shows the address to type in there and the steps
+- With Google and with a personal OneDrive the sign-in sees only what these backups put there. Tokens lie encrypted in the panel, are renewed by themselves and never reach the browser
+- A sign-in that was withdrawn, a full drive, too many questions and a folder that is gone each have a sentence of their own. Nothing is asked again and again after the sign-in is over
+- Not tried with real accounts yet, only with stand-ins for Google and Microsoft made after their documentation. The README says what that means for you
+- For these two the program on the node has to be 1.5.0 (page Node, with Backups ticked). An older one says so, and every other storage goes on as before
+
 ## 1.0.3
 
 - The planner of the panel no longer waits for a node: looking through the storages, tidying files and telling a game to go on are one job of the queue

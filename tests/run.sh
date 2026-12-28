@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # run.sh <panel> [part ...]: every test of this extension on a test panel, for example run.sh byteprint-live1. It makes servers, storages and far
 # machines of its own and takes them away again. NODE_PROGRAM: the container of the program on the node (byteprint-node-<rest of the panel's name>).
+# clouds wants a program that trusts the pretend Google of clouds.sh: /var/lib/<panel>/pretend/all.crt as its /etc/ssl/certs/ca-certificates.crt.
 # Ends with 1 if anything was wrong, did not run, or was written down by the panel as a failure of the extension.
 # In braces, so that all of it is read before it begins: a change to this file does no harm to a run that is going on.
 {
@@ -16,7 +17,7 @@ has() { docker exec "$box" test -d "/app/extensions/$1"; }
 tell() { local out=$1 code=$2 name=$3 last; last=$(grep -E '^([0-9]+ right|[0-9]+ of [0-9]+ wrong|All [0-9]+ fine\.)$' <<< "$out" | tail -1)
     grep -E '^ *(WRONG|Traceback|[A-Za-z]*Error)' <<< "$out" | cut -c1-400
     echo "$name: ${last:-did not come to its end}"; [ "$code" = 0 ] && [ -n "$last" ] || bad=1; }
-for part in ${*:-rules zones idle zrzur zrzur_real slow second confirm places circle honest losses crowd top days later leaves closed rights breaks plans lack}; do
+for part in ${*:-rules zones idle zrzur zrzur_real slow second confirm places circle honest losses crowd clouds top days later leaves closed rights breaks plans lack}; do
     # breaks and lack break something on purpose, so what the panel writes down then is right.
     case $part in breaks|lack) [ "$part$ALONE" = breaks ] || [ -n "$until" ] || until=$(docker exec "$box" date '+%F %T');; esac
     case $part in
@@ -26,6 +27,8 @@ for part in ${*:-rules zones idle zrzur zrzur_real slow second confirm places ci
         plans) has plans || { echo "$part: skipped, Plans is not installed"; continue; }; out=$(python tests/plans.py 2>&1); code=$?;;
         breaks) [ -n "$ALONE" ] || { echo "$part: skipped, it kills the queue and the program on the node for everybody; ALONE=yes on a panel of your own"; continue; }; out=$(python tests/breaks.py 2>&1); code=$?;;
         leaves) [ -n "$BYP" ] || { echo "$part: skipped, it switches the extension off and needs BYP=<path of byp>"; continue; }; out=$(python tests/leaves.py 2>&1); code=$?;;
+        clouds) docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' "$NODE_PROGRAM" | grep -q pretend/all.crt || { echo "$part: skipped, the program on the node does not trust the pretend Google, see above"; continue; }
+            bash tests/clouds.sh up "$BENCH" >/dev/null 2>&1 || { echo "$part: the pretend services do not start"; bad=1; continue; }; out=$(python tests/clouds.py $CLOUDS 2>&1); code=$?; bash tests/clouds.sh down "$BENCH";;
         *) out=$(python "tests/$part.py" 2>&1); code=$?;;
     esac
     [ -n "$LOGS" ] && echo "$out" > "$LOGS/$part.log"

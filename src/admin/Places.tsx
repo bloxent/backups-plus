@@ -87,8 +87,8 @@ function Row({ place, setup, onOpen, onUp, onDown }: { place: Place; setup: Setu
         });
     const names = (ids: number[], all: { id: number; name: string }[]) => all.filter((one) => ids.includes(one.id)).map((one) => one.name).join(', ');
     const second = setup.places.find((one) => one.id === place.second_id);
-    const where = place.kind === 'local' ? t('admin.on_node', { folder: String(place.config.folder) }) : place.kind === 's3' ? String(place.config.address) : `${String(place.config.user)}@${String(place.config.host)}:${String(place.config.folder)}`;
-    const problem = place.check ?? place.try;
+    const where = place.kind === 'local' ? t('admin.on_node', { folder: String(place.config.folder) }) : place.kind === 's3' ? String(place.config.address) : place.kind === 'drive' || place.kind === 'onedrive' ? [t(`admin.kind_${place.kind}`), place.config.account, place.config.folder].filter(Boolean).join(', ') : `${String(place.config.user)}@${String(place.config.host)}:${String(place.config.folder)}`;
+    const problem = place.sign ?? place.check ?? place.try;
     const lines = [
         ...(place.backups > 0 || place.copies === 0 ? [t('admin.has', { count: place.backups, size: size(place.added) })] : []),
         ...(place.copies > 0 ? [t('admin.holds', { count: place.copies })] : []),

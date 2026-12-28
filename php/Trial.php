@@ -43,6 +43,10 @@ final class Trial
             throw new Refusal('one_test', [], 429);
         }
         $nodes = Node::query()->when($place->nodes ?: null, fn ($query, array $ids) => $query->whereIn('id', $ids))->orderBy('id')->get()->filter(fn (Node $node): bool => Program::on($node)->whyNot('backup_exact') === null)->pluck('id')->values()->all();
+        if (Cloud::is($place)) {
+            // One that knows these storages looks for old backups. The others say in the trial itself what they need.
+            usort($nodes, fn (int $one, int $other): int => (Cloud::whyNot(Node::query()->find($one)) !== null) <=> (Cloud::whyNot(Node::query()->find($other)) !== null));
+        }
         $seek = ($about['given'] ?? false) ? array_map(fn (int $node): array => ['seek', $node, 1, 0], $place->isLocal() ? $nodes : array_slice($nodes, 0, 1)) : [];
         $tasks = match ($about['kind']) {
             'found' => Part::query()->where('place_id', $place->id)->pluck('id')->map(fn (int $id): array => ['list', $id])->all(),
@@ -179,7 +183,13 @@ final class Trial
     {
         $place = $trial['id'] === null ? new Place : Place::query()->find($trial['id']) ?? throw new Refusal('place_gone');
 
-        return isset($trial['place']) ? $place->fill($trial['place']) : $place;
+        if (isset($trial['place'])) {
+            $place->fill($trial['place']);
+            // Meanwhile the stored ones may have been renewed.
+            Cloud::newest($place);
+        }
+
+        return $place;
     }
 
     /**
@@ -189,7 +199,10 @@ final class Trial
     private static function seek(array &$trial, int $node, int $number, int $empty): void
     {
         $place = self::place($trial);
-        $program = Program::on(Node::query()->findOrFail($node));
+        $program = Program::on($asked = Node::query()->findOrFail($node));
+        if (Cloud::is($place) && ($reason = Cloud::whyNot($asked)) !== null) {
+            throw new Trouble($reason);
+        }
         $until = time() + 30;
         while ($empty < self::EMPTY && $number <= self::MOST && time() < $until) {
             $there = false;
@@ -235,6 +248,9 @@ final class Trial
         $began = microtime(true);
         $program = Program::on($node);
         try {
+            if (Cloud::is($place) && ($reason = Cloud::whyNot($node)) !== null) {
+                throw new Trouble($reason);
+            }
             if ($program->can('backup_try')) {
                 $trial['job'] = ['id' => $program->tryPlace($place->address($number)), 'since' => time()];
                 array_unshift($trial['tasks'], ['try', $node->id]);
@@ -293,6 +309,9 @@ final class Trial
     private static function failed(array &$trial, Node $node, Place $place, Trouble $trouble): void
     {
         self::note($trouble, $node, $place);
+        if (in_array($trouble->reason, ['store_signed_out', 'store_client'], true) && $place->exists) {
+            Cloud::ask(Place::query()->findOrFail($place->id));
+        }
         // restic can end before the program heard why the way over SFTP was closed, a key nobody confirmed for example. The next try says it.
         if ($trouble->reason === 'store' && str_contains($trouble->detail, 'unable to start the sftp session') && ($trial['again'] ?? 0) < 3) {
             $trial['again'] = ($trial['again'] ?? 0) + 1;
@@ -322,7 +341,7 @@ final class Trial
         }
         $began = microtime(true);
         try {
-            foreach (Program::on($node)->backupServers($part->address()) as $one) {
+            foreach (Program::on($node)->backupServers($part->address($node)) as $one) {
                 $here = Saved::query()->where(['host' => $one['server'], 'part_id' => $part->id]);
                 $owner = (clone $here)->value('uuid') ?? $one['server'];
                 $trial['found'][] = [
@@ -374,7 +393,7 @@ final class Trial
         $place = self::place($trial);
         $new = ! $place->exists;
         DB::transaction(function () use ($place, $trial): void {
-            $place->save();
+            Cloud::save($place);
             foreach ($trial['seen'] as $one) {
                 Part::query()->createOrFirst(['place_id' => $place->id, 'number' => $one['number']], ['node_id' => $one['node']]);
             }

@@ -40,6 +40,9 @@ $does = [
         $request = Request::create($path, $method, $get ? $body : [], server: ['HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => 'application/json'], content: $get ? null : json_encode((object) $body));
         $app->instance('request', $request);
         $app['auth']->forgetGuards();
+        // Nobody goes on with the session or the way of signing in of whoever asked before.
+        $app['auth']->shouldUse('web');
+        $app['session.store']->flush();
         if ($who !== null) {
             $app['auth']->guard('web')->setUser(User::query()->where('username', $who)->firstOrFail());
         }

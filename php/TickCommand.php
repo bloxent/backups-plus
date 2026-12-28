@@ -42,6 +42,7 @@ final class TickCommand extends Command
         $this->each('settle', fn () => Care::query()->whereNull('gone_at')->where('rules_from', '<=', CarbonImmutable::now())->get()->each(Tidy::settle(...)));
         if ($this->option('all') || Cache::add('bakplus:day', true, 86000)) {
             $this->each('rules', $this->rules(...));
+            $this->each('clouds', Cloud::daily(...));
         }
         $this->each('nodes', $this->nodes(...));
         Run::go();
@@ -302,8 +303,10 @@ final class TickCommand extends Command
             }
             try {
                 $new += Saved::compare($server->uuid, $host, $part, $part->program($host)->backups($part->address()));
-            } catch (Trouble) {
-                $silent[$part->node_id] = true;
+            } catch (Trouble $trouble) {
+                if (! in_array($trouble->reason, ['cloud_silent', 'no_rclone', 'store_signed_out', 'store_client'], true)) {
+                    $silent[$part->node_id] = true;
+                }
                 // Not to be reached now. That says nothing about the backups.
             }
         }
