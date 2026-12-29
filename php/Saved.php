@@ -105,7 +105,7 @@ final class Saved extends Model
     {
         $tag = fn (string $name, ?string $text): ?string => ($text = trim(mb_strcut((string) preg_replace('/[\p{C},]+/u', ' ', (string) $text), 0, 88))) === '' ? null : "$name:$text";
 
-        return array_values(array_filter(['byteprint', $tag('kind', $kind), $tag('server', $server->name), $tag('note', $note), $tag('by', $person), $databases !== [] ? 'databases:'.count($databases) : null,
+        return array_values(array_filter(['bloxent', $tag('kind', $kind), $tag('server', $server->name), $tag('note', $note), $tag('by', $person), $databases !== [] ? 'databases:'.count($databases) : null,
             ...array_map(fn (array $one): string => "db:{$one['name']}:".substr($one['sum'], 0, 32).":{$one['bytes']}", $databases)]));
     }
 

@@ -2,7 +2,7 @@
 
 Backups people can rely on: encrypted, small, checked, and quick to bring back.
 
-Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/byteprinthq): extensions and a new look for Pterodactyl v2.
+Made by [Zrzur](https://zrzur.com), part of [Bloxent](https://github.com/bloxent): extensions and a new look for Pterodactyl v2.
 
 ![The backups of a server](art/page.webp)
 
@@ -112,18 +112,18 @@ The panel's own backups are left alone and go on working. Both can be used side 
 
 ## Install
 
-You need Pterodactyl v2 and the extension [Node](https://github.com/byteprinthq/node) with its
+You need Pterodactyl v2 and the extension [Node](https://github.com/bloxent/node) with its
 program on each node that is to make backups.
 
-**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/byteprinthq/backups-plus/releases/latest). In the admin area open **Extensions**, press **Install**,
+**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/bloxent/backups-plus/releases/latest). In the admin area open **Extensions**, press **Install**,
 choose the file and tick **Enable after install**. For an update do the same with the newer file; the panel asks before it replaces the old one.
 
-**With one press.** Our free page [Byteprint](https://github.com/byteprinthq/byteprint#install) in the admin area lists all our extensions, installs and updates them, and goes back when
+**With one press.** Our page [Bloxent](https://github.com/bloxent/bloxent#install) in the admin area lists all our extensions, installs and updates them, and goes back when
 you do not like a version. You bring it into the panel once.
 
-**With one line.** [byp](https://github.com/byteprinthq/byteprint) is our free tool for the machine the panel runs on. It installs, updates and takes back:
+**With one line.** [blx](https://github.com/bloxent/bloxent) is our tool for the machine the panel runs on. It installs, updates and takes back:
 
-    byp install https://github.com/byteprinthq/backups-plus
+    blx install https://github.com/bloxent/backups-plus
 
 The panel's queue worker and its scheduler (cron) have to run, as Pterodactyl asks for anyway.
 
@@ -160,7 +160,7 @@ What to know:
 - For the same reason old backups are only found with **the same client**. Keep its ID and secret together with the key of the storage.
 - The tokens lie encrypted in the panel's database and are renewed by the panel, also once a day when nothing is saved. The browser never gets one. A node that saves there gets the client, its secret
   and the tokens for its work. Whoever breaks into a node can then reach what the sign-in reaches, and delete it: a second storage of another kind helps.
-- **Before you go back to a version older than 1.1.0** (`byp undo`), give the servers another storage. An older version knows nothing of these two: it cannot use them and only says that something went wrong. What lies there
+- **Before you go back to a version older than 1.1.0** (`blx undo`), give the servers another storage. An older version knows nothing of these two: it cannot use them and only says that something went wrong. What lies there
   stays, and can be used again after the next update. All other storages go on.
 - If the sign-in is withdrawn or runs out, the storage says so and is not asked again until you sign in anew. A full drive, too many questions and a folder that is gone are said, too.
 - Both limit how much and how often one may ask. Google takes 750 GB a day from one account. First backups of large servers take their time; S3 and SFTP are faster.
@@ -211,8 +211,8 @@ export RESTIC_PASSWORD='the key of the node from the sheet'
 export RESTIC_REPOSITORY=/var/lib/byteprint-node/backups/backups-node-1
 # or S3
 export RESTIC_REPOSITORY=s3:https://s3.example.com/bucket/folder/node-1 AWS_ACCESS_KEY_ID=... AWS_SECRET_ACCESS_KEY=...
-# or Google Drive, with rclone and the same client in its settings (rclone config); a OneDrive of a person has "Apps/name of your app/" before Byteprint
-export RESTIC_REPOSITORY="rclone:myremote:Byteprint/node-1"
+# or Google Drive, with rclone and the same client in its settings (rclone config); a OneDrive of a person has "Apps/name of your app/" before Bloxent
+export RESTIC_REPOSITORY="rclone:myremote:Bloxent/node-1"
 # or, simpler for both: download the folder node-1 in the browser and unpack it
 export RESTIC_REPOSITORY=/home/somebody/node-1
 # or on the machine an SFTP storage lies on
@@ -332,18 +332,18 @@ mail settings.
 
 ## Remove it
 
-    byp remove backups-plus
+    blx remove backups-plus
 
 The storages and what lies there stay, but the panel forgets all keys: **write them down first** (`php artisan backups-plus:key`). Servers and the panel's
 own backups are not touched.
 
 ## Build it yourself
 
-    byp dev
+    blx dev
 
 ## Made by Zrzur
 
-This is part of [Byteprint](https://github.com/byteprinthq), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
+This is part of [Bloxent](https://github.com/bloxent), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
 Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zrzur).
 
 ## Licence
@@ -357,3 +357,5 @@ Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zr
 - Parts that came from others keep their own licence. They are named in the file.
 
 The source is open to read; it is not "open source" in the sense of the Open Source Initiative, because of the third point.
+
+The line "Bloxent by Zrzur" has to stay visible. Where it is removed or hidden, the extensions of Bloxent stop until it is back. The panel, its servers and its files are not touched, and nothing is sent to us. Other changes to the code are allowed as the license says.

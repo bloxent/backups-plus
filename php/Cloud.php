@@ -336,7 +336,7 @@ final class Cloud
     private static function send(Closure $ask): Response
     {
         try {
-            $answer = $ask(Http::acceptJson()->withHeaders(['User-Agent' => 'Byteprint-Backups'])->connectTimeout(5)->timeout(12)->withOptions(['allow_redirects' => false, 'progress' => function (int $all, int $got): void {
+            $answer = $ask(Http::acceptJson()->withHeaders(['User-Agent' => 'Bloxent-Backups'])->connectTimeout(5)->timeout(12)->withOptions(['allow_redirects' => false, 'progress' => function (int $all, int $got): void {
                 if ($got > 1 << 20) {
                     throw new ConnectionException('This answer has no end.');
                 }

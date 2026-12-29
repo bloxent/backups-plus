@@ -70,7 +70,7 @@ def config(kind, folder, work=False):
 
 
 def place(kind, folder=None, sign=None, work=False, method="POST", path="/places", want=201, first=True, **more):
-    folder = folder or f"Byteprint {N}/{kind}{' work' if work else ''}"
+    folder = folder or f"Bloxent {N}/{kind}{' work' if work else ''}"
     sign = sign or sign_in(kind, **({"tenant": "example.onmicrosoft.com"} if work else {}))
     status, got = say("admin", method, ADMIN + path, {"name": f"Cloud {kind} {N}", "kind": kind, "active": True, "nodes": [], "eggs": [], "second_id": None, "encryption": None, "config": config(kind, folder, work), "signin": sign, **more})
     is_(f"{kind}: the storage is tried and saved", want, status)
@@ -246,8 +246,8 @@ try:
         id, A = round_("drive")
         # A second storage of the same account and folder is the same place.
         sign = sign_in("drive")
-        is_("twice the same place", "place_twice", say("admin", "POST", f"{ADMIN}/places", {"name": "x", "kind": "drive", "active": True, "nodes": [], "eggs": [], "second_id": None, "config": config("drive", f"Byteprint {N}/drive"), "signin": sign})[1].get("code"))
-        body = lambda **some: {"name": f"Cloud renamed {N}", "active": True, "nodes": [], "eggs": [], "second_id": None, "config": {**config("drive", f"Byteprint {N}/drive"), "secret": None, **some}}
+        is_("twice the same place", "place_twice", say("admin", "POST", f"{ADMIN}/places", {"name": "x", "kind": "drive", "active": True, "nodes": [], "eggs": [], "second_id": None, "config": config("drive", f"Bloxent {N}/drive"), "signin": sign})[1].get("code"))
+        body = lambda **some: {"name": f"Cloud renamed {N}", "active": True, "nodes": [], "eggs": [], "second_id": None, "config": {**config("drive", f"Bloxent {N}/drive"), "secret": None, **some}}
         is_("it is changed without a new sign-in", 200, say("admin", "PATCH", f"{ADMIN}/places/{id}", body())[0])
         is_("a wrong secret is said at once", "store_client", say("admin", "PATCH", f"{ADMIN}/places/{id}", body(secret="wrong"))[1].get("code"))
         is_("the old one still works", None, row(id)["sign"])
@@ -267,7 +267,7 @@ try:
             pretend("/reset")
             A = new(f"long {kind}")
             pretend("/set", life=25)
-            place(kind, folder=f"Byteprint {N}/long {kind}", nodes=[do("sql", "select node_id from servers where uuid = ?", [A])[0]["node_id"]])
+            place(kind, folder=f"Bloxent {N}/long {kind}", nodes=[do("sql", "select node_id from servers where uuid = ?", [A])[0]["node_id"]])
             pretend("/set", slow=14)
             pretend("/forget")
             before = do("sql", "select unix_timestamp() as t")[0]["t"]
@@ -282,7 +282,7 @@ try:
 
     if "race" in parts:
         pretend("/reset")
-        id = place("onedrive", folder=f"Byteprint {N}/race")["id"]
+        id = place("onedrive", folder=f"Bloxent {N}/race")["id"]
         had = do("php", f"$p = Backups\\Place::query()->find({id}); $c = $p->config; $p->config = ['until' => 0] + $c; $p->save(); return $c['refresh'];")
         pretend("/set", slow_token=2)
         pretend("/forget")
@@ -301,7 +301,7 @@ try:
         for kind in ("drive", "onedrive"):
             pretend("/reset")
             A = new(f"gone {kind}")
-            id = place(kind, folder=f"Byteprint {N}/gone {kind}")["id"]
+            id = place(kind, folder=f"Bloxent {N}/gone {kind}")["id"]
             saved = backup(A)["data"]["saved"]
             pretend("/withdraw")
             started = time.time()
@@ -317,7 +317,7 @@ try:
             do("php", "Backups\\Cloud::daily(); return 1;")
             is_("asks nobody any more", [], [one for one in pretend("/")["said"] if one[1] == {"drive": "oauth2.googleapis.com", "onedrive": "login.microsoftonline.com"}[kind]])
             is_("the test of the owner asks once more", [False], sorted({one["ok"] for one in say("admin", "POST", f"{ADMIN}/places/{id}/test")[1]["nodes"]}))
-            is_("signed in again", 200, 200 if place(kind, folder=f"Byteprint {N}/gone {kind}", method="PATCH", path=f"/places/{id}", want=200) else 0)
+            is_("signed in again", 200, 200 if place(kind, folder=f"Bloxent {N}/gone {kind}", method="PATCH", path=f"/places/{id}", want=200) else 0)
             is_("nothing stands there", None, row(id)["sign"])
             backup(A)
             one = sums(A)
@@ -329,7 +329,7 @@ try:
             do("php", f"$p = Backups\\Place::query()->find({id}); $p->config = ['until' => 0] + $p->config; $p->save(); return 1;")
             is_("a secret that ran out", "store_client", backup(A, "failed")["code"])
             pretend("/reset")
-            body = {"name": f"Cloud {kind} {N}", "active": True, "nodes": [], "eggs": [], "second_id": None, "config": config(kind, f"Byteprint {N}/gone {kind}")}
+            body = {"name": f"Cloud {kind} {N}", "active": True, "nodes": [], "eggs": [], "second_id": None, "config": config(kind, f"Bloxent {N}/gone {kind}")}
             is_("the same client goes on without a sign-in", (200, None), (say("admin", "PATCH", f"{ADMIN}/places/{id}", body)[0], row(id)["sign"]))
             # Google does not answer the panel, but the token of before is good.
             do("php", f"$p = Backups\\Place::query()->find({id}); $p->config = ['until' => time() + 300] + $p->config; $p->save(); return 1;")
@@ -337,14 +337,14 @@ try:
             is_("nobody answers: the token there is", True, bool(do("php", f"return Backups\\Place::query()->find({id})->address(1)['store']['sign_in']['access'];")))
             pretend("/reset")
             # Somebody emptied it over there.
-            pretend("/drop", path=f"^(Apps/Backups of the panel/)?Byteprint {N}/gone {kind}")
+            pretend("/drop", path=f"^(Apps/Backups of the panel/)?Bloxent {N}/gone {kind}")
             is_("a folder that is gone", "store_empty", backup(A, "failed")["code"])
 
     if "full" in parts:
         for kind in ("drive", "onedrive"):
             pretend("/reset")
             A = new(f"full {kind}")
-            id = place(kind, folder=f"Byteprint {N}/full {kind}")["id"]
+            id = place(kind, folder=f"Bloxent {N}/full {kind}")["id"]
             used = sum(file[2] or 0 for file in pretend("/")["files"])
             pretend("/set", room=used + 5_000_000)
             started = time.time()
@@ -357,7 +357,7 @@ try:
         for kind in ("drive", "onedrive"):
             pretend("/reset")
             A = new(f"limits {kind}")
-            id = place(kind, folder=f"Byteprint {N}/limits {kind}")["id"]
+            id = place(kind, folder=f"Bloxent {N}/limits {kind}")["id"]
             pretend("/set", limit=7)
             backup(A)
             is_("too many questions for a moment", True, 0 == len([1 for one in pretend("/")["said"][-3:] if one[3] in (403, 429)]))
@@ -372,7 +372,7 @@ try:
         for kind in ("drive", "onedrive"):
             pretend("/reset")
             A = new(f"cut {kind}")
-            place(kind, folder=f"Byteprint {N}/cut {kind}")
+            place(kind, folder=f"Bloxent {N}/cut {kind}")
             one = sums(A)
             pretend("/set", cut=3)
             run = backup(A)
@@ -384,7 +384,7 @@ try:
     if "old" in parts:
         # Run with the program of 1.4.1 on the second node.
         pretend("/reset")
-        got = place("drive", folder=f"Byteprint {N}/old")
+        got = place("drive", folder=f"Bloxent {N}/old")
         is_("a program of before says what to do", [(True, None), (False, words("no_rclone"))], sorted(((one["ok"], one["message"]) for one in got["nodes"]), reverse=True, key=lambda one: one[0]))
         local = say("admin", "POST", f"{ADMIN}/places", {"name": f"Cloud local {N}", "kind": "local", "active": True, "nodes": [], "eggs": [], "second_id": None, "encryption": None, "config": {"folder": f"cloud-{N}"}})
         places.append(local[1]["id"])

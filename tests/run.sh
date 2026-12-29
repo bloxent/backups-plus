@@ -26,7 +26,7 @@ for part in ${*:-rules zones idle zrzur zrzur_real slow second confirm places ci
             out=$(bash tests/zrzur_real.sh "$box" 2>&1); code=$?; [ $code = 2 ] && { echo "$part: skipped, $out"; continue; };;
         plans) has plans || { echo "$part: skipped, Plans is not installed"; continue; }; out=$(python tests/plans.py 2>&1); code=$?;;
         breaks) [ -n "$ALONE" ] || { echo "$part: skipped, it kills the queue and the program on the node for everybody; ALONE=yes on a panel of your own"; continue; }; out=$(python tests/breaks.py 2>&1); code=$?;;
-        leaves) [ -n "$BYP" ] || { echo "$part: skipped, it switches the extension off and needs BYP=<path of byp>"; continue; }; out=$(python tests/leaves.py 2>&1); code=$?;;
+        leaves) [ -n "$BLX" ] || { echo "$part: skipped, it switches the extension off and needs BLX=<path of blx>"; continue; }; out=$(python tests/leaves.py 2>&1); code=$?;;
         clouds) docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' "$NODE_PROGRAM" | grep -q pretend/all.crt || { echo "$part: skipped, the program on the node does not trust the pretend Google, see above"; continue; }
             bash tests/clouds.sh up "$BENCH" >/dev/null 2>&1 || { echo "$part: the pretend services do not start"; bad=1; continue; }; out=$(python tests/clouds.py $CLOUDS 2>&1); code=$?; bash tests/clouds.sh down "$BENCH";;
         *) out=$(python "tests/$part.py" 2>&1); code=$?;;

@@ -14,7 +14,7 @@ export default function PlaceDialog({ setup, place, onClose }: { setup: Setup; p
     const { t, dir } = useWords();
     const [kind, setKind] = useState<Kind>(place?.kind ?? 'local');
     const [name, setName] = useState(place?.name ?? '');
-    const [configs, setConfigs] = useState<Record<Kind, Config>>({ local: { folder: 'backups' }, s3: { address: '', region: '', in_path: true }, sftp: { host: '', port: 22, user: '', folder: 'backups' }, drive: { client: '', folder: 'Byteprint' }, onedrive: { client: '', folder: 'Byteprint' }, ...(place && { [place.kind]: place.kind === 'onedrive' ? { ...place.config, work: place.config.tenant !== 'consumers' } : place.config }) });
+    const [configs, setConfigs] = useState<Record<Kind, Config>>({ local: { folder: 'backups' }, s3: { address: '', region: '', in_path: true }, sftp: { host: '', port: 22, user: '', folder: 'backups' }, drive: { client: '', folder: 'Bloxent' }, onedrive: { client: '', folder: 'Bloxent' }, ...(place && { [place.kind]: place.kind === 'onedrive' ? { ...place.config, work: place.config.tenant !== 'consumers' } : place.config }) });
     const [signIn, setSignIn] = useState<Record<string, string>>({});
     const [withKey, setWithKey] = useState(false);
     const [nodes, setNodes] = useState(place?.nodes ?? []);
